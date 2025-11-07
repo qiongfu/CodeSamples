@@ -1,0 +1,165 @@
+﻿@model  ProLinc.Web.Models.CoresToCartonModel
+@using ProLinc.Web.Models
+@using Resources.My.Resources
+
+<hr size="1" />
+<div class="row">
+    <div class="col-md-4">
+        @Html.LabelFor(x => x.CartonId, Resource.CartonId, new { @class = "control-label", @style = "margin-top:5px;" }):
+        <label id="lblCaseCode" class="control-label" style="margin-top:5px;">@Html.DisplayFor(x => x.CartonId)</label>
+        @Html.HiddenFor(x => x.CartonId)
+    </div>
+    <div class="col-md-4"></div>
+    <div class="col-md-4">
+        <label class="control-label" style="margin-top:5px; margin-left:120px">@Resource.ValidCoresEntered:</label>
+        <label></label> @*create space between control-labels*@
+        <label id="lblScanCounter" class="control-label" style="margin-top:5px"></label>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-4">
+        <label class="control-label" style="margin-top:5px;">Scrapped Cores:</label>
+        <label class="control-label">
+            @foreach (CoreInfo l_MissingCore in Model.MissingCores)
+            {
+                if (l_MissingCore.AggregateStatusId == AshtonPotter.Data.Entities.Aggregate.AggregateStatus.Scrapped)
+                {
+                    @Html.Raw(l_MissingCore.FirstHRCode + " ");
+                }
+            }
+        </label>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-4">
+        <label class="control-label" style="margin-top:5px;">Missing Cores:</label>
+        <label class="control-label" style="color:red;">
+            @foreach (CoreInfo l_MissingCore in Model.MissingCores)
+            {
+                if (l_MissingCore.AggregateStatusId == AshtonPotter.Data.Entities.Aggregate.AggregateStatus.Core)
+                {
+                    @Html.Raw(l_MissingCore.FirstHRCode + " ");
+                }
+            }
+        </label>
+    </div>
+</div>
+<hr size="1" />
+<div class="table-container">
+    <table class="fancyTable table table-striped" id="tblCores">
+        <thead>
+            <tr>
+                <th>&nbsp;</th>
+                <th>1st HR Code</th>
+                <th>@Resource.CoreID</th>
+                <th>@Resource.LabelsCount</th>
+                <th>@Resource.Type</th>
+                <th>&nbsp;</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{int rowNumber = 0;}
+            @foreach (CoreInfo core in Model.Cores.Values)
+            {
+                <tr>
+                    <td width="1%">@(rowNumber += 1)</td>
+                    <td>@core.FirstHRCode</td>
+                    <td>@Html.Label(@core.CoreId)</td>
+                    <td>@Html.Label(@core.LabelsCount.ToString())</td>
+                    <td>@Html.Label(@core.LabelType)</td>
+                    <td width="1%">
+                        <a class="btn btn-primary btn-sm" href="javascript:RemoveCore('@core.CoreId');">@Resource.Remove</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model != null)
+{
+    using (Html.BeginForm("DeaggregateCarton", "EditAggregate", FormMethod.Post,new {@id= "DeaggregateCarton" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.CartonId)
+    }
+
+    using (Ajax.BeginForm("SaveChangesToCarton", "EditAggregate", null, new AjaxOptions { @UpdateTargetId = "divCoresToCartonInfo", OnFailure = "showError" }, new { @AutoComplete = "off", @id = "frmPostDataToAggregate" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.CartonId)
+        @Html.HiddenFor(x => x.CoreIds)
+    }
+
+<script type="text/javascript">
+
+        function RemoveCore(p_sCoreId) {
+            var l_sCoreIds = "," + $("#CoreIds").val() + ",";
+
+            l_sCoreIds = l_sCoreIds.replace("," + p_sCoreId, "");
+
+            if (l_sCoreIds.length > 2) {
+                // Trim off starting ","
+                l_sCoreIds = l_sCoreIds.substr(1, l_sCoreIds.length - 2);
+            }
+            else if (l_sCoreIds.length == 1) {
+                // No cores left
+                l_sCoreIds = "";
+            }
+
+            $("#CoreIds").val(l_sCoreIds);
+            $("#dirtyFlag").val("true");
+            $("#deleteCoreId").val("true");
+
+            //Fake the ScanCode to pass the validation and it will not be used if deleteCoreId is set to true
+            $("#ScanCode").val(p_sCoreId);
+
+            $("#frmQRCodeSearch").submit();
+            $("lblErrorMessage").text("");
+        }
+
+
+        $(document).ready(function () {
+            $("#ScanCode").val("");
+            $("#lblErrorMessage").text("@Html.Raw(Model.ErrorMessage)");
+            $("#lblSuccess").text("@Model.SuccessMessage");
+            $("#CartonId").val("@Model.CartonId");
+            $("#CoreIds").val("@Model.CoreIds");
+            $("#deleteCoreId").val("false");
+            $("#lblScanCounter").text("@Model.Cores.Count.ToString()");
+            $("#frmLoading").dialog("close");
+            $("#ScanCode").focus();
+
+            @if (Model.CartonId != null)
+            {
+                @:$("#scanCartonId").val("false");
+                        }
+
+            @if (Model.Modified)
+            {
+                @:$("#dirtyFlag").val("true");
+            }
+            else
+            {
+               @:$("#dirtyFlag").val("false");
+            }
+
+            @if (Model.Sound != Sounds.Nothing)
+            {
+                @:try { document.getElementById("@Model.Sound.ToString()").play(); } catch (err) { /*Unable to play sound */ }
+                        }
+
+            @if (Model.IsValidInput)
+            {
+                @:$("#btnDeaggregate").removeClass("disabled");
+                @:$("#btnAggregate").removeClass("disabled");
+                @:$("#btnReprint").removeClass("disabled");
+                        }
+            else
+            {
+                @:$("#btnDeaggregate").addClass("disabled");
+                @:$("#btnAggregate").addClass("disabled");
+                @:$("#btnReprint").addClass("disabled");
+                        }
+        });
+</script>
+}

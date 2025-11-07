@@ -1,0 +1,128 @@
+﻿@model  ProLinc.Web.Models.PalletsToContainerModel
+@using ProLinc.Web.Models
+@using Resources.My.Resources
+
+    <hr size="1" />
+    <div class="row">
+        <div class="col-md-4">
+            @Html.LabelFor(x => x.ContainerId, Resource.ContainerId, new { @class = "control-label", @style = "margin-top:5px;" }):
+            <label id="lblCaseCode" class="control-label" style="margin-top:5px;">@Html.DisplayFor(x => x.ContainerId)</label>
+            @Html.HiddenFor(x => x.ContainerId)
+        </div>
+        <div class="col-md-4"></div>
+        <div class="col-md-4">
+            <label class="control-label" style="margin-top:5px; margin-left:120px">@Resource.ValidPalletsEntered:</label>
+            <label></label> @*create space between control-labels*@
+            <label id="lblScanCounter" class="control-label" style="margin-top:5px"></label>
+        </div>
+    </div>
+    <hr size="1" />
+    <div class="table-container">
+        <table class="fancyTable table table-striped" id="tblCores">
+            <thead>
+                <tr>
+                    <th>&nbsp;</th>
+                    <th>@Resource.PalletId</th>
+                    <th>@Resource.Cartons</th>
+                    <th>@Resource.LabelsCount</th>
+                    <th>&nbsp;</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{int rowNumber = 0;}
+                @foreach (PalletInfo pallet in Model.Pallets.Values)
+                {
+                    <tr>
+                        <td width="1%">@(rowNumber += 1)</td>
+                        <td>@Html.Label(pallet.PalletId)</td>
+                        <td>
+                            @Html.Label(pallet.CartonsCountDescription) First HR Code: @Html.Label(pallet.Cartons.FirstOrDefault().Value.Cores.FirstOrDefault().Value.FirstHRCode)
+                        </td>
+                        <td>@Html.Label(pallet.LabelsCount.ToString())</td>
+                        <td width="1%">
+                            <a class="btn btn-primary btn-sm" href="javascript:RemovePallet('@pallet.PalletId');">@Resource.Remove</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+@if (Model != null)
+{
+    using (Ajax.BeginForm("SaveChangesToContainer", "EditAggregate", null, new AjaxOptions { @UpdateTargetId = "divPalletsToContainerInfo", OnFailure = "showError" }, new { @AutoComplete = "off", @id = "frmPostDataToAggregate" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.ContainerId)
+        @Html.HiddenFor(x => x.PalletIds)
+    }
+
+<script type="text/javascript">
+
+        function RemovePallet(p_sPalletId) {
+            var l_sPalletIds = "," + $("#PalletIds").val() + ",";
+
+            l_sPalletIds = l_sPalletIds.replace("," + p_sPalletId, "");
+
+            if (l_sPalletIds.length > 2) {
+                // Trim off starting ","
+                l_sPalletIds = l_sPalletIds.substr(1, l_sPalletIds.length - 2);
+            }
+            else if (l_sPalletIds.length == 1) {
+                // No pallets left
+                l_sPalletIds = "";
+            }
+
+            $("#PalletIds").val(l_sPalletIds);
+            $("#dirtyFlag").val("true");
+            $("#deletePalletId").val("true");
+            //Fake the ScanCode to pass the validation and it will not be used if deletePalletId is set to true
+            $("#ScanCode").val(p_sPalletId);
+
+            $("#frmQRCodeSearch").submit();
+            $("lblErrorMessage").text("");
+        }
+
+
+        $(document).ready(function () {
+            $("#ScanCode").val("");
+            $("#lblErrorMessage").text("@Html.Raw(Model.ErrorMessage)");
+            $("#lblSuccess").text("@Model.SuccessMessage");
+            $("#ContainerId").val("@Model.ContainerId");
+            $("#PalletIds").val("@Model.PalletIds");
+            $("#deletePalletId").val("false");
+            $("#lblScanCounter").text("@Model.Pallets.Count.ToString()");
+            $("#frmLoading").dialog("close");
+            $("#ScanCode").focus();
+
+            @if (Model.ContainerId != null)
+            {
+                @:$("#scanContainerId").val("false");
+                        }
+
+            @if (Model.Modified)
+            {
+                 @:$("#dirtyFlag").val("true");
+            }
+            else
+            {
+                @:$("#dirtyFlag").val("false");
+            }
+
+            @if (Model.Sound != Sounds.Nothing)
+            {
+                @:try { document.getElementById("@Model.Sound.ToString()").play(); } catch (err) { /*Unable to play sound */ }
+                                    }
+
+            @if (Model.IsValidInput)
+            {
+                @:$("#btnAggregate").removeClass("disabled");
+                @:$("#btnReprint").removeClass("disabled");
+                        }
+            else
+            {
+                @:$("#btnAggregate").addClass("disabled");
+                @:$("#btnReprint").addClass("disabled");
+                        }
+        });
+</script>
+}

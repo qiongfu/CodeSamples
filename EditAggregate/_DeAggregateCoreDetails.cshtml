@@ -1,0 +1,104 @@
+﻿@model  ProLinc.Web.Models.CodesToCoreModel
+@using ProLinc.Web.Models
+@using Resources.My.Resources
+<div class="row">
+    <div class="col-md-6">
+        <u>@Resource.CoreInformation</u>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.CoreID:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.AggregateId)</div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.StartingCodeId:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.StartingCodeId)</div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.EndingCodeId:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.EndingCodeId)</div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.NumberOfCodes:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.NumberOfCodes.ToString("#,###"))</div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.DateProduced:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.DateProduced)</div>
+        </div>
+        <div class="row">
+            <div class="col-md-4 text-right control-label">@Resource.Defects:</div>
+            <div class="col-md-8 form-control-plaintext">@Html.Raw(Model.DefectsCount)</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <u>@Resource.LabelInformation</u>
+        <div class="row">
+            <div class="col-md-3 text-right control-label">@Resource.ApPartNum:</div>
+            <div class="col-md-9 form-control-plaintext">@Html.Raw(Model.APPartNumber)</div>
+        </div>
+        <div class="row">
+            <div class="col-md-3 text-right control-label">@Resource.LabelType:</div>
+            <div class="col-md-9 form-control-plaintext">@Html.Raw(Model.LabelType)</div>
+        </div>
+    </div>
+</div>
+@if (Model != null)
+{
+    using (Ajax.BeginForm("DeAggregateCodesFromCore", "EditAggregate", null, new AjaxOptions { @UpdateTargetId = "divCodeToCoreInfo", OnFailure = "showError" }, new { @AutoComplete = "off", @id = "frmPostDataToAggregate" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(x => x.AggregateId)
+        @Html.HiddenFor(x => x.StartingCodeId)
+        @Html.HiddenFor(x => x.EndingCodeId)
+        @Html.HiddenFor(x => x.NumberOfCodes)
+        @Html.HiddenFor(x => x.CodeId)
+        @Html.HiddenFor(x => x.APPartNumber)
+        @Html.HiddenFor(x => x.LabelType)
+        @Html.HiddenFor(x => x.DateProduced)
+        @Html.HiddenFor(x => x.DefectsCount)
+    }
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            $("#ScanCode").val("");
+            $("#lblErrorMessage").text("@Html.Raw(Model.ErrorMessage)");
+            $("#lblSuccess").text("@Model.SuccessMessage");
+            $("#AggregateId").val("@Model.AggregateId");
+            $("#StartingCodeId").val("@Model.StartingCodeId");
+            $("#EndingCodeId").val("@Model.EndingCodeId");
+            $("#CodeId").val("@Model.CodeId");
+            $("#APPartNumber").val("@Model.APPartNumber");
+            $("#NumberOfCodes").val("@Model.NumberOfCodes");
+            $("#LabelType").val("@Model.LabelType");
+            $("#DateProduced").val("@Model.DateProduced");
+            $("#DefectsCount").val("@Model.DefectsCount");
+            $("#CoreAvailableForScrap").val("@Model.CoreAvailableForScrap");
+            $("#frmLoading").dialog("close");
+            $("#ScanCode").focus();
+
+            @if (Model.Sound != Sounds.Nothing)
+            {
+                @:try { document.getElementById("@Model.Sound.ToString()").play(); } catch (err) { /*Unable to play sound */ }
+            }
+
+            @if (Model.IsValidInput)
+            {
+                @:$("#btnDeaggregate").removeClass("disabled");
+                @:$("#btnReprint").removeClass("disabled");
+            }
+            else
+            {
+                @:$("#btnDeaggregate").addClass("disabled");
+                @:$("#btnReprint").addClass("disabled");
+            }
+
+            @if (Model.CoreAvailableForScrap)
+            {
+                @:$("#btnScrapCore").removeClass("disabled");
+            }
+            else
+            {
+                @:$("#btnScrapCore").addClass("disabled");
+            }
+          });
+    </script>
+}

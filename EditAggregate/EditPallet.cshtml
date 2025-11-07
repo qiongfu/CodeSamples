@@ -1,0 +1,118 @@
+﻿@model  ProLinc.Web.Models.CartonsToPalletModel
+@using Resources.My.Resources
+@{
+    ViewData["Title"] = Resource.EditPallet;
+}
+<script type="text/javascript">
+    function ExitConfirm() {
+        if ($("#dirtyFlag").val() == "true")
+            return confirm("@Resource.ExitConfirmation");
+        else
+            return true;
+    }
+
+    function ShowWaitMessage(p_sMessage) {
+        $("#pWaitMsg").text(p_sMessage);
+        $("#frmLoading").dialog("open");
+    }
+
+    function CloseWaitMessage() {
+         $("#frmLoading").dialog("close");
+    }
+
+    function showError(error) {
+        $("#lblErrorMessage").text(error.responseText);
+        $("#QRCode").val("");
+        document.getElementById("Error").play();
+    }
+
+    function submitFormForAggregate() {
+        if (confirm("@Resource.PalletSaveChangesConfirmation")) {
+            ShowWaitMessage("@Resource.SavingPalletChanges");
+            $('#frmPostDataToAggregate').submit();
+        }
+    }
+
+    function submitFormForReprint() {
+        ShowWaitMessage("Reprinting Label");
+        $("#printLabelId").val("true");
+        $("#ScanCode").val("1234");
+        $('#frmQRCodeSearch').submit();
+        $("#ScanCode").val("");
+        $("#printLabelId").val("false");
+    }
+
+    $(function () {
+        // Initialize
+        $("#frmLoading").dialog({
+            resizable: false,
+            height: 150,
+            modal: true,
+            autoOpen: false,
+        });
+
+        $("#ScanCode").focus();
+    });
+
+</script>
+
+@using (Ajax.BeginForm("_EditPalletDetails", "EditAggregate", null, new AjaxOptions { @UpdateTargetId = "divCartonsToPalletInfo", OnFailure = "showError" }, new { @AutoComplete = "off", @id = "frmQRCodeSearch" }))
+{
+    @Html.HiddenFor(x => x.PalletId)
+    @Html.HiddenFor(x => x.CartonIds)
+
+    <input type="hidden" name="deleteCartonId" value="false" id="deleteCartonId" />
+    <input type="hidden" name="scanPalletId" value="true" id="scanPalletId" />
+    <input type="hidden" name="dirtyFlag" value="false" id="dirtyFlag" />
+    <input type="hidden" name="printLabelId" value="false" id="printLabelId" />
+
+    <div class="row">
+        <div class="col-md-4">
+            @Html.LabelFor(x => x.ScanCode, new { @class = "control-label" })
+        </div>
+        <div class="col-md-4 text-right">
+            <label id="lblSuccess" class="text-success control-label">@Html.Raw(Model.SuccessMessage)</label>
+        </div>
+        <div class="col-md-4 text-right">
+            @Html.Partial("_PrinterSelect")
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 no-pad">
+            @Html.AntiForgeryToken()
+            @Html.TextBox("ScanCode", null, new { @autocomplete = "off", @class = "form-control" })
+        </div>
+        <div class="col-md-4">
+            <label id="lblErrorMessage" class="text-danger control-label">@Html.Raw(Model.ErrorMessage)</label>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-7">@Html.ValidationMessageFor(x => x.ScanCode)</div>
+    </div>
+}
+
+<div id="divCartonsToPalletInfo">
+    @Html.Partial("_EditPalletDetails", Model)
+</div>
+<div id="frmLoading" title="@Resource.PleaseWait">
+    <p id="pWaitMsg">@Resource.Waiting</p>
+</div>
+@section ProlincPageButtons {
+    <div class="btn-group">
+        @Html.ActionLink(Resource.Clear, "EditPallet", "EditAggregate", null, new { @class = "btn " })
+        @if (Model.IsValidInput)
+        {
+            <a id="btnAggregate" class="btn" onclick="submitFormForAggregate()">@Resource.Save</a>
+            <a id="btnReprint" class="btn" onclick="submitFormForReprint()">Reprint</a>
+        }
+        else
+        {
+            <a id="btnAggregate" class="btn disabled" onclick="submitFormForAggregate()">@Resource.Save</a>
+            <a id="btnReprint" class="btn disabled" onclick="submitFormForReprint()">Reprint</a>
+        }
+    </div>
+}
+@section LabelTypeSelection
+{
+    @Html.Partial("_LabelTypeSelect")
+}

@@ -1,0 +1,118 @@
+﻿@model  ProLinc.Web.Models.CodesToCoreModel
+@using Resources.My.Resources
+@{
+    ViewData["Title"] = Resource.DeAggregateCore;
+}
+<script type="text/javascript">
+
+    function ShowWaitMessage(p_sMessage) {
+        $("#pWaitMsg").text(p_sMessage);
+        $("#frmLoading").dialog("open");
+    }
+
+    function CloseWaitMessage() {
+         $("#frmLoading").dialog("close");
+    }
+
+    function showError(error) {
+        $("#lblErrorMessage").text(error.responseText);
+        $("#QRCode").val("");
+        document.getElementById("Error").play();
+    }
+
+    function submitFormForDeaggregate() {
+        if (confirm("@Resource.DeAggregateCoreConfirmation")) {
+            ShowWaitMessage("@Resource.DeAggregatingCore");
+            $('#frmPostDataToAggregate').submit();
+        }
+    }
+
+    function submitFormForReprint() {
+        ShowWaitMessage("Reprinting Label");
+        $("#printLabelId").val("true");
+        $("#ScanCode").val("1234");
+        $('#frmQRCodeSearch').submit();
+        $("#ScanCode").val("");
+        $("#printLabelId").val("false");
+    }
+
+    $(function () {
+        // Initialize
+        $("#frmLoading").dialog({
+            resizable: false,
+            height: 150,
+            modal: true,
+            autoOpen: false,
+        });
+
+        $("#ScanCode").focus();
+    });
+
+</script>
+
+@using (Ajax.BeginForm("_DeAggregateCoreDetails", "EditAggregate", null, new AjaxOptions { @UpdateTargetId = "divCodeToCoreInfo", OnFailure = "showError" }, new { @AutoComplete = "off", @id = "frmQRCodeSearch" }))
+{
+    @Html.HiddenFor(x => x.AggregateId)
+    @Html.HiddenFor(x => x.StartingCodeId)
+    @Html.HiddenFor(x => x.EndingCodeId)
+    @Html.HiddenFor(x => x.NumberOfCodes)
+    @Html.HiddenFor(x => x.CodeId)
+    @Html.HiddenFor(x => x.APPartNumber)
+    @Html.HiddenFor(x => x.LabelType)
+    @Html.HiddenFor(x => x.DateProduced)
+    @Html.HiddenFor(x => x.DefectsCount)
+    @Html.HiddenFor(x => x.CoreAvailableForScrap)
+
+    <input type="hidden" name="printLabelId" value="false" id="printLabelId" />
+
+    <div class="row">
+        <div class="col-md-4">
+            @Html.Label(Resource.ScanCoreId, new { @class = "control-label" })
+        </div>
+        <div class="col-md-4 text-right">
+            <label id="lblSuccess" class="text-success control-label">@Html.Raw(Model.SuccessMessage)</label>
+        </div>
+        <div class="col-md-4 text-right">
+            @Html.Partial("_PrinterSelect")
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4">
+            @Html.AntiForgeryToken()
+            @Html.TextBox("ScanCode", null, new { @autocomplete = "off", @class = "form-control" })
+        </div>
+        <div class="col-md-4">
+            <label id="lblErrorMessage" class="text-danger control-label">@Html.Raw(Model.ErrorMessage)</label>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-5">@Html.ValidationMessageFor(x => x.APPartNumber)</div>
+        <div class="col-md-7">@Html.ValidationMessageFor(x => x.ScanCode)</div>
+    </div>
+}
+<hr size="1" />
+<div id="divCodeToCoreInfo">
+    @Html.Partial("_DeAggregateCoreDetails", Model)
+</div>
+<div id="frmLoading" title="@Resource.PleaseWait">
+    <p id="pWaitMsg">@Resource.Waiting</p>
+</div>
+@section ProlincPageButtons {
+    <div class="btn-group">
+        @Html.ActionLink(Resource.Clear, "DeAggregateCore", "EditAggregate", null, new { @class = "btn" })
+        @if (Model.IsValidInput)
+        {
+            <a id="btnDeaggregate" class="btn" onclick="submitFormForDeaggregate()">@Resource.Deaggregate</a>
+            <a id="btnReprint" class="btn" onclick="submitFormForReprint()">Reprint</a>
+        }
+        else
+        {
+            <a id="btnDeaggregate" class="btn disabled" onclick="submitFormForDeaggregate()">@Resource.Deaggregate</a>
+            <a id="btnReprint" class="btn disabled" onclick="submitFormForReprint()">Reprint</a>
+        }
+    </div>
+}
+@section LabelTypeSelection
+{
+    @Html.Partial("_LabelTypeSelect")
+}
